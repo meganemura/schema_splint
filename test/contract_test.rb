@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "tmpdir"
+require "fileutils"
+require "open3"
+require_relative "../lib/schema_splint/cli"
+require_relative "../lib/schema_splint/conform"
+
+# One RBS file from the spec, checked from both sides: Steep holds the code to
+# it, and Conform holds the data to it.
+class ContractTest < Minitest::Test
+  FIXTURE = File.expand_path("fixtures/shop", __dir__)
+
+  def self.sig_dir
+    @sig_dir ||= Dir.mktmpdir.tap do |dir|
+      args = ["rbs", "--spec", File.join(FIXTURE, "openapi.yaml"), "--module", "Shop::Contract", "--out", File.join(dir, "shop.rbs")]
+      raise "rbs failed" unless SchemaSplint::CLI.run(args, out: StringIO.new, err: $stderr).zero?
+    end
+  end
+
+  def conform = @conform ||= SchemaSplint::Conform.new(ContractTest.sig_dir)
+
+  def order
+    {
+      "id" => "ord_1", "status" => "paid", "placedAt" => "2026-12-01T00:00:00Z", "shippedAt" => nil,
+      "payment" => { "id" => "pay_1", "brand" => "visa", "amount" => 1200, "currency" => "jpy" },
+      "lines" => [{ "id" => "i1", "quantity" => 3, "sku" => "TSHIRT-M" }],
+      "discountRate" => 1, "somethingNew" => { "the spec" => "does not know it yet" }
+    }
+  end
+
+  def test_data_that_keeps_the_contract_passes_and_unknown_keys_are_ignored
+    assert_empty conform.problems(order, "Shop::Contract::order")
+    assert_empty conform.problems(JSON.parse(JSON.generate(order), symbolize_names: true), "Shop::Contract::get_order_200")
+  end
+
+  def test_a_hash_with_indifferent_access_is_read_too
+    require "active_support"
+    require "active_support/core_ext/hash/indifferent_access"
+    body = JSON.parse(JSON.generate(order)).with_indifferent_access
+    assert_empty conform.problems(body, "Shop::Contract::order")
+    body[:payment][:amount] = "1200"
+    assert_equal ["$.payment.amount expected Integer, got \"1200\""], conform.problems(body, "Shop::Contract::order").map(&:to_s)
+  end
+
+  def test_every_break_is_reported_with_its_path
+    data = order
+    data["payment"]["amount"] = "1200"
+    data["status"] = "lost"
+    data["lines"][0].delete("sku")
+    data["id"] = nil
+    assert_equal [
+      '$.id expected String, got nil',
+      '$.status expected "pending" | "paid" | "shipped" | "canceled", got "lost"',
+      '$.payment.amount expected Integer, got "1200"',
+      '$.lines[0].sku expected String, got nothing (the key is missing)'
+    ].sort, conform.problems(data, "Shop::Contract::order").map(&:to_s).sort
+  end
+
+  def test_check_raises_with_every_problem
+    error = assert_raises(SchemaSplint::Conform::Broken) { conform.check!({ "id" => 1 }, "Shop::Contract::payment") }
+    assert_match(/does not conform to Shop::Contract::payment/, error.message)
+    assert_equal 4, error.problems.size
+  end
+
+  def test_the_command_checks_json_files
+    Dir.mktmpdir do |dir|
+      good = File.join(dir, "good.json")
+      bad = File.join(dir, "bad.json")
+      File.write(good, JSON.generate(order))
+      File.write(bad, JSON.generate(order.merge("status" => "lost")))
+      out = StringIO.new
+      args = ["conform", "--sig", ContractTest.sig_dir, "--type", "Shop::Contract::order", good, bad]
+      assert_equal 1, SchemaSplint::CLI.run(args, out:, err: $stderr)
+      assert_equal "#{bad}: $.status expected \"pending\" | \"paid\" | \"shipped\" | \"canceled\", got \"lost\"\n", out.string
+    end
+  end
+
+  def test_the_rbs_check_fails_when_the_spec_moved
+    Dir.mktmpdir do |dir|
+      spec = File.join(dir, "openapi.yaml")
+      FileUtils.cp(File.join(FIXTURE, "openapi.yaml"), spec)
+      args = ["rbs", "--spec", spec, "--module", "B", "--out", File.join(dir, "b.rbs")]
+      quiet = { out: StringIO.new, err: StringIO.new }
+      assert_equal 0, SchemaSplint::CLI.run(args, **quiet)
+      assert_equal 0, SchemaSplint::CLI.run(args + ["--check"], **quiet)
+      File.write(spec, File.read(spec).sub("amount: { type: integer }", "amount: { type: string }"))
+      assert_equal 1, SchemaSplint::CLI.run(args + ["--check"], **quiet)
+    end
+  end
+
+  def test_steep_holds_the_code_to_the_same_rbs
+    skip "steep is not installed" unless system("steep --version", out: File::NULL, err: File::NULL)
+    Dir.mktmpdir do |dir|
+      FileUtils.cp_r(ContractTest.sig_dir, File.join(dir, "sig"))
+      File.write(File.join(dir, "sig", "client.rbs"), <<~RBS)
+        module Shop
+          def self.order: (String id) -> Contract::get_order_200
+        end
+      RBS
+      File.write(File.join(dir, "client.rb"), <<~RUBY)
+        module Shop
+          def self.order(id) = JSON.parse("{}")
+        end
+      RUBY
+      File.write(File.join(dir, "app.rb"), <<~RUBY)
+        order = Shop.order("ord_1")
+        order["payment"]["amount"] + 1
+        order["lines"].sum { _1["quantity"] }
+        order["shippedAt"].then { _1 ? Time.iso8601(_1) : nil }
+        order["deliveryDate"].upcase
+        order["payment"]["amount"].upcase
+      RUBY
+      File.write(File.join(dir, "Steepfile"), %(target :app do\n  check "client.rb", "app.rb"\n  signature "sig"\n  library "json", "time"\nend\n))
+      out, = Open3.capture2e({ "LANG" => "C.UTF-8" }, "steep", "check", chdir: dir)
+      out = out.force_encoding("UTF-8")
+      errors = out.scan(/^app\.rb:(\d+):\d+: \[error\] (.*)$/)
+      assert_equal [["5", "Type `(::String | nil)` does not have method `upcase`"], ["6", "Type `::Integer` does not have method `upcase`"]], errors, out
+    end
+  end
+end

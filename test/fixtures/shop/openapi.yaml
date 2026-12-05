@@ -1,0 +1,119 @@
+openapi: 3.1.0
+info:
+  title: Invented shop service
+  version: 1.0.0
+paths:
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: expand
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "404":
+          description: Not found
+    delete:
+      operationId: cancelOrder
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Canceled
+  /orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - name: customerId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderPage" }
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewOrder" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, status, payment, lines, placedAt, shippedAt]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pending, paid, shipped, canceled] }
+        payment: { $ref: "#/components/schemas/Payment" }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/LineItem" }
+        placedAt: { type: string, format: date-time }
+        shippedAt: { type: [string, "null"], format: date-time }
+        deliveryDate: { type: string, format: date }
+        metadata: { type: object, additionalProperties: { type: string } }
+        giftWrap: { type: boolean }
+        discountRate: { type: number }
+    Payment:
+      type: object
+      required: [id, brand, amount, currency]
+      properties:
+        id: { type: string }
+        brand: { type: string }
+        amount: { type: integer }
+        currency: { type: string }
+        kind: { type: string, enum: [card, bank_transfer] }
+    LineItem:
+      type: object
+      required: [id, quantity, sku]
+      properties:
+        id: { type: string }
+        quantity: { type: integer }
+        sku: { type: string }
+        unitPrice: { type: integer }
+    OrderPage:
+      type: object
+      required: [data, hasMore]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+        hasMore: { type: boolean }
+        nextCursor: { type: string }
+    NewOrder:
+      type: object
+      required: [customerId, cartId]
+      properties:
+        customerId: { type: string }
+        cartId: { type: string }
+        giftWrap: { type: boolean }
+        couponCode: { type: string }
