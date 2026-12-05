@@ -1,0 +1,12 @@
+# Generated from lib/schema_splint.rb with RBS::Inline
+
+# Lays an OpenAPI document over existing Ruby code as RBS, without writing any
+# Ruby: Steep holds the code to the contract, and Conform holds the data to it.
+module SchemaSplint
+  class Error < StandardError
+  end
+
+  # The Ruby name a spec name gets: shippedAt -> shipped_at.
+  # @rbs key: String
+  def self.snake: (String key) -> untyped
+end

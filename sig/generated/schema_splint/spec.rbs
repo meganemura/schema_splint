@@ -1,0 +1,56 @@
+# Generated from lib/schema_splint/spec.rb with RBS::Inline
+
+module SchemaSplint
+  # Reads one OpenAPI document and answers questions about its schemas and
+  # operations. It resolves only local references (`#/components/...`): a
+  # reference into another file is refused, because guessing what that file
+  # holds would let the generated types drift from the real contract.
+  class Spec
+    attr_reader path: String
+
+    # @rbs path: String
+    def self.load: (String path) -> untyped
+
+    # @rbs path: String
+    # @rbs doc: Hash[String, untyped]
+    def initialize: (String path, Hash[String, untyped] doc) -> untyped
+
+    # @rbs name: String
+    # @rbs return: Hash[String, untyped]?
+    def schema: (String name) -> Hash[String, untyped]?
+
+    # : () -> Array[String]
+    def schema_names: () -> Array[String]
+
+    # @rbs id: String
+    # @rbs return: Operation?
+    def operation: (String id) -> Operation?
+
+    # : () -> Array[String]
+    def operation_ids: () -> Array[String]
+
+    # Follows `$ref` until a real object is reached.
+    # @rbs node: Hash[String, untyped]
+    # @rbs return: Hash[String, untyped]
+    def deref: (Hash[String, untyped] node) -> Hash[String, untyped]
+
+    class Operation < Data
+      attr_reader id(): untyped
+
+      attr_reader verb(): untyped
+
+      attr_reader template(): untyped
+
+      attr_reader parameters(): untyped
+
+      attr_reader operation(): untyped
+
+      def self.new: (untyped id, untyped verb, untyped template, untyped parameters, untyped operation) -> instance
+                  | (id: untyped, verb: untyped, template: untyped, parameters: untyped, operation: untyped) -> instance
+
+      def self.members: () -> [ :id, :verb, :template, :parameters, :operation ]
+
+      def members: () -> [ :id, :verb, :template, :parameters, :operation ]
+    end
+  end
+end

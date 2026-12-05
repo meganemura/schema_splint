@@ -1,0 +1,4 @@
+# version.rb carries no rbs-inline comments: a change to it starts a release.
+module SchemaSplint
+  VERSION: String
+end

@@ -1,0 +1,90 @@
+# Generated from lib/schema_splint/conform.rb with RBS::Inline
+
+module SchemaSplint
+  # Holds a value from the wire against a type in RBS files, at runtime: the
+  # data side of the contract that Steep checks on the code side. It reports
+  # every place the value breaks the type, with its JSON path, so a fixture,
+  # a recorded response, or a live response in the shadow can be fixed or
+  # reported without guessing.
+  #
+  # Keys the type does not name are ignored, as a tolerant reader would.
+  class Conform
+    # One place a value breaks the type: its JSON path, the type it should
+    # have, and what it holds.
+    class Problem < Data
+      attr_reader path(): String
+
+      attr_reader expected(): String
+
+      attr_reader actual(): String
+
+      def self.new: (String path, String expected, String actual) -> instance
+                  | (path: String, expected: String, actual: String) -> instance
+
+      def self.members: () -> [ :path, :expected, :actual ]
+
+      def members: () -> [ :path, :expected, :actual ]
+    end
+
+    class Problem
+      # : () -> String
+      def to_s: () -> String
+    end
+
+    # The value broke the contract.
+    class Broken < StandardError
+      attr_reader problems: Array[Problem]
+
+      # @rbs type: String
+      # @rbs problems: Array[Problem]
+      def initialize: (String type, Array[Problem] problems) -> untyped
+    end
+
+    # @rbs signatures: Array[String]
+    def initialize: (*untyped signatures) -> untyped
+
+    # @rbs value: untyped
+    # @rbs type: String
+    # @rbs return: Array[Problem]
+    def problems: (untyped value, String type) -> Array[Problem]
+
+    # @rbs value: untyped
+    # @rbs type: String
+    def check!: (untyped value, String type) -> untyped
+
+    private
+
+    # @rbs value: untyped
+    # @rbs type: untyped
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def check: (untyped value, untyped type, String path, Array[Problem] found) -> untyped
+
+    # @rbs value: untyped
+    # @rbs type: RBS::Types::Record
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def record: (untyped value, RBS::Types::Record type, String path, Array[Problem] found) -> untyped
+
+    # A body may come with string keys (JSON.parse), symbol keys
+    # (symbolize_names), or either (with_indifferent_access).
+    # @rbs hash: Hash[untyped, untyped]
+    # @rbs key: untyped
+    # @rbs return: [bool, untyped]
+    def lookup: (Hash[untyped, untyped] hash, untyped key) -> [ bool, untyped ]
+
+    # @rbs value: untyped
+    # @rbs type: RBS::Types::ClassInstance
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def instance: (untyped value, RBS::Types::ClassInstance type, String path, Array[Problem] found) -> untyped
+
+    # @rbs value: untyped
+    # @rbs type: untyped
+    # @rbs path: String
+    def problems_of: (untyped value, untyped type, String path) -> untyped
+
+    # @rbs value: untyped
+    def describe: (untyped value) -> untyped
+  end
+end

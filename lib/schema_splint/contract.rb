@@ -36,7 +36,7 @@ module SchemaSplint
     #: () -> String
     def to_rbs
       lines = ["# Written by schema_splint from #{File.basename(@spec.path)}. Do not edit; change the spec and run it again.", ""]
-      body = []
+      body = [] #: Array[String]
       @spec.schema_names.each do |name|
         schema = @spec.schema(name) || {}
         body << "type #{Contract.alias_name(name)} = #{type_of(schema)}"

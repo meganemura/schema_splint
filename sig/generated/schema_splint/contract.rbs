@@ -1,0 +1,75 @@
+# Generated from lib/schema_splint/contract.rb with RBS::Inline
+
+module SchemaSplint
+  # Writes an OpenAPI document as RBS: one type alias per schema, as records
+  # with the wire's own string keys, plus one alias per operation's success
+  # body. That RBS file is the contract in Ruby's terms. Steep holds the
+  # application's code to it, and Conform holds data (test fixtures, recorded
+  # responses, live responses in the shadow) to the very same file, so the two
+  # sides are checked against one thing.
+  #
+  # Formats stay strings (a date-time is a String on the wire); turning them
+  # into Time is the application's translation, not the contract's.
+  class Contract
+    # @rbs spec: Spec
+    # @rbs module_name: String
+    def initialize: (Spec spec, String module_name) -> untyped
+
+    # The name an alias gets: OrderPage -> order_page.
+    # @rbs name: String
+    def self.alias_name: (String name) -> untyped
+
+    # The interface name for a schema: Order -> _Order.
+    # @rbs name: String
+    def self.interface_name: (String name) -> untyped
+
+    # : () -> String
+    def to_rbs: () -> String
+
+    private
+
+    # Object-like values (a model built on method_missing, a hash with
+    # indifferent access) are typed by an interface, not a record: Steep holds
+    # a value to an interface by its methods, whatever its class, so the
+    # existing class needs no change and no RBS of its own. A reader per field
+    # and one `[]` overload per key, string or symbol, mean a name or a key the
+    # spec does not have is a type error.
+    # @rbs name: String
+    # @rbs schema: Hash[String, untyped]
+    # @rbs return: Array[String]
+    def interface: (String name, Hash[String, untyped] schema) -> Array[String]
+
+    # Names every object already answers; a field with one of these names is
+    # reached through `[]` only.
+    TAKEN_READERS: untyped
+
+    # @rbs schema: Hash[String, untyped]
+    def object_schema?: (Hash[String, untyped] schema) -> untyped
+
+    # @rbs &block: () -> String
+    def with_objects: () { () -> String } -> untyped
+
+    # @rbs type: String
+    def optional: (String type) -> untyped
+
+    # @rbs node: Hash[String, untyped]
+    def type_of: (Hash[String, untyped] node) -> untyped
+
+    # Inside an interface an object without a name has no interface to be,
+    # so it is untyped rather than a record its class could not satisfy.
+    # @rbs node: Hash[String, untyped]
+    def object: (Hash[String, untyped] node) -> untyped
+
+    # @rbs properties: Hash[String, Hash[String, untyped]]
+    # @rbs required: Array[String]
+    def record: (Hash[String, Hash[String, untyped]] properties, Array[String] required) -> untyped
+
+    # @rbs types: Array[String]
+    def union: (Array[String] types) -> untyped
+
+    # @rbs type: String
+    # @rbs node: Hash[String, untyped]
+    # @rbs force: untyped
+    def nullable: (String type, Hash[String, untyped] node, ?force: untyped) -> untyped
+  end
+end

@@ -12,7 +12,15 @@ module SchemaSplint
   #
   # Keys the type does not name are ignored, as a tolerant reader would.
   class Conform
-    Problem = Data.define(:path, :expected, :actual) do
+    # One place a value breaks the type: its JSON path, the type it should
+    # have, and what it holds.
+    Problem = Data.define(
+      :path, #: String
+      :expected, #: String
+      :actual #: String
+    )
+
+    class Problem
       #: () -> String
       def to_s = "#{path} expected #{expected.gsub(/(?<![\w:])::/, "")}, got #{actual}"
     end
@@ -132,7 +140,9 @@ module SchemaSplint
     # @rbs type: untyped
     # @rbs path: String
     def problems_of(value, type, path)
-      [].tap { check(value, type, path, _1) }
+      found = [] #: Array[Problem]
+      check(value, type, path, found)
+      found
     end
 
     # @rbs value: untyped

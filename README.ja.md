@@ -10,6 +10,12 @@ schema_splint は spec を RBS に書き出し、同じ RBS ファイルを両�
 - **コードの側**: Steep が、すべての読み取りを spec に照らします。spec に無い名前やキー、nil かもしれない値、型の違う使い方をエラーにします。
 - **データの側**: `SchemaSplint::Conform` が、テストの偽データ、記録した返事、本番の返事を、実行時に同じ RBS に照らします。違いは JSON のパス付きで出します。
 
+## 入れ方
+
+`gem install schema_splint` で入れるか、Gemfile の development グループに `gem "schema_splint"` を足します。
+Ruby 3.3 以上で動きます。
+コードの側の検査には Steep が要ります。
+
 ## 使い方
 
 1. `schema-splint rbs --spec shop.openapi.yaml --module Shop::Contract --out sig/shop_contract.rbs` で、スキーマごとに interface とレコード型を書き出します。

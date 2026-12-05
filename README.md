@@ -7,6 +7,14 @@ The code that calls another service stays as it is, including a model that answe
 - **The code side.** Steep holds every read to the spec: a name or a key the spec does not have, a value that may be nil, a value used as the wrong type.
 - **The data side.** `SchemaSplint::Conform` holds a value (a test fixture, a recorded response, a live response) to the same RBS at runtime, and reports each break with its JSON path.
 
+## Install
+
+```
+gem install schema_splint
+```
+
+Or add `gem "schema_splint"` to the Gemfile's development group. It needs Ruby 3.3 or later, and the code side needs Steep.
+
 ## Write the contract
 
 ```

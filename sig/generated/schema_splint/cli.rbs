@@ -1,0 +1,30 @@
+# Generated from lib/schema_splint/cli.rb with RBS::Inline
+
+module SchemaSplint
+  # The schema_splint command. `rbs` writes the contract as RBS (or, with --check,
+  # fails when the written file is stale); `conform` holds JSON files to it.
+  module CLI
+    USAGE: ::String
+
+    # @rbs argv: Array[String]
+    # @rbs out: IO
+    # @rbs err: IO
+    # @rbs return: Integer
+    def self.run: (Array[String] argv, ?out: untyped, ?err: IO) -> Integer
+
+    # Writes the spec as RBS. With --check it writes nothing and fails when
+    # the file differs, so a spec change reaches Steep through a reviewed diff.
+    # @rbs args: Array[String]
+    # @rbs out: IO
+    # @rbs err: IO
+    # @rbs return: Integer
+    def self.rbs: (Array[String] args, out: untyped, err: IO) -> Integer
+
+    # Checks JSON files (fixtures, recorded responses) against an RBS type.
+    # @rbs args: Array[String]
+    # @rbs out: IO
+    # @rbs err: IO
+    # @rbs return: Integer
+    def self.conform: (Array[String] args, out: untyped, err: IO) -> Integer
+  end
+end
