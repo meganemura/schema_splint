@@ -14,10 +14,10 @@ module SchemaSplint
              schema-splint conform --sig DIR --type NAME JSON_FILE...
     TEXT
 
-    # @rbs argv: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
+    # A caller that embeds the command, or tests it, captures its output in
+    # a StringIO. The method type is a `#:` comment because rbs-inline drops
+    # `@rbs out:`: `out` is an RBS keyword.
+    #: (Array[String] argv, ?out: IO | StringIO, ?err: IO | StringIO) -> Integer
     def self.run(argv, out: $stdout, err: $stderr)
       command, *args = argv
       case command
@@ -31,10 +31,7 @@ module SchemaSplint
 
     # Writes the spec as RBS. With --check it writes nothing and fails when
     # the file differs, so a spec change reaches Steep through a reviewed diff.
-    # @rbs args: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
+    #: (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
     def self.rbs(args, out:, err:)
       check = !args.delete("--check").nil?
       options = args.each_slice(2).to_h
@@ -61,10 +58,7 @@ module SchemaSplint
     end
 
     # Checks JSON files (fixtures, recorded responses) against an RBS type.
-    # @rbs args: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
+    #: (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
     def self.conform(args, out:, err:)
       sigs = [] #: Array[String]
       type = nil #: String?

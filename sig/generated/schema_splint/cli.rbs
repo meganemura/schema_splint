@@ -6,25 +6,19 @@ module SchemaSplint
   module CLI
     USAGE: ::String
 
-    # @rbs argv: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
-    def self.run: (Array[String] argv, ?out: untyped, ?err: IO) -> Integer
+    # A caller that embeds the command, or tests it, captures its output in
+    # a StringIO. The method type is a `#:` comment because rbs-inline drops
+    # `@rbs out:`: `out` is an RBS keyword.
+    # : (Array[String] argv, ?out: IO | StringIO, ?err: IO | StringIO) -> Integer
+    def self.run: (Array[String] argv, ?out: IO | StringIO, ?err: IO | StringIO) -> Integer
 
     # Writes the spec as RBS. With --check it writes nothing and fails when
     # the file differs, so a spec change reaches Steep through a reviewed diff.
-    # @rbs args: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
-    def self.rbs: (Array[String] args, out: untyped, err: IO) -> Integer
+    # : (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
+    def self.rbs: (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
 
     # Checks JSON files (fixtures, recorded responses) against an RBS type.
-    # @rbs args: Array[String]
-    # @rbs out: IO
-    # @rbs err: IO
-    # @rbs return: Integer
-    def self.conform: (Array[String] args, out: untyped, err: IO) -> Integer
+    # : (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
+    def self.conform: (Array[String] args, out: IO | StringIO, err: IO | StringIO) -> Integer
   end
 end
