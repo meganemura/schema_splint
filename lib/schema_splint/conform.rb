@@ -184,6 +184,10 @@ module SchemaSplint
     # @rbs path: String
     # @rbs found: Array[Problem]
     def interface(value, type, path, found)
+      # nil answers nothing an interface declares; one problem says so
+      # where a call per reader would say it once for each.
+      return found << Problem.new(path:, expected: type.to_s, actual: "nil") if value.nil?
+
       decl = interface_decl(type)
       way = @way
       unless way == :brackets

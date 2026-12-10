@@ -2,39 +2,13 @@
 
 require "minitest/autorun"
 require "json"
-require "active_support"
-require "active_support/core_ext/hash/indifferent_access"
 require_relative "contract_test"
+require_relative "support/api_object"
 
 # Conform holds an object to an interface by calling what the interface
 # declares, so the model's own name mapping and wrapping run. The model is
-# the one the overlay test leaves unchanged, with one plain def added.
+# the one the overlay test leaves unchanged (test/support/api_object.rb).
 class ObjectTest < Minitest::Test
-  class ApiObject
-    def initialize(hash) = @hash = hash.with_indifferent_access
-    def id = @hash[:id]
-    def [](key) = wrap(@hash[key])
-    def method_missing(name, *) = wrap(@hash[name.to_s.gsub(/_([a-z])/) { $1.upcase }])
-    def respond_to_missing?(*) = true
-
-    private
-
-    def wrap(value) = value.is_a?(Hash) ? ApiObject.new(value) : value
-  end
-
-  # The same model, with arrays of objects wrapped too.
-  class WrappingApiObject < ApiObject
-    private
-
-    def wrap(value)
-      case value
-      when Hash then WrappingApiObject.new(value)
-      when Array then value.map { wrap(_1) }
-      else value
-      end
-    end
-  end
-
   def conform = @conform ||= SchemaSplint::Conform.new(ContractTest.sig_dir)
 
   def order

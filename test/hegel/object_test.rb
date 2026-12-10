@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "hegel"
+require_relative "../contract_test"
+require_relative "../support/api_object"
+
+# A body checked as a plain hash against the record, and the same body
+# wrapped in the model and checked against the interface through its readers
+# and through its brackets, must break in the same places. The record names
+# the wire's keys and the readers are snake_case, and an object reads a
+# missing key as nil, so the three are compared after those two
+# translations and nothing else.
+class ObjectPropertyTest < Minitest::Test
+  include Hegel::Syntax::Methods
+
+  SETTINGS = { test_cases: 200, seed: 11, suppress_health_check: %i[too_slow filter_too_much] }.freeze
+
+  MISSING = "nothing (the key is missing)"
+
+  # The keys a body may leave out. The record holds a present one to its
+  # type, while a reader of one is `T?`, because an object answers nil for
+  # it either way.
+  OPTIONAL = %w[deliveryDate giftWrap discountRate kind unitPrice].freeze
+
+  def conform = @conform ||= SchemaSplint::Conform.new(ContractTest.sig_dir)
+
+  # Any leaf value, right or wrong for its field.
+  def leaf
+    one_of(
+      text(max_size: 3),
+      integers(min_value: -3, max_value: 3),
+      floats(allow_nan: false, allow_infinity: false),
+      booleans,
+      just(nil),
+      sampled_from(%w[pending paid shipped canceled])
+    )
+  end
+
+  # A hash with each key present or absent, and each present key holding a
+  # leaf or what `nested` draws for it.
+  def body(tc, keys, nested = {})
+    keys.each_with_object({}) do |key, hash|
+      next unless tc.draw(booleans(p: 0.8))
+
+      hash[key] = nested.key?(key) ? nested[key].call : tc.draw(leaf)
+    end
+  end
+
+  def draw_order(tc)
+    payment = -> { body(tc, %w[id brand amount currency kind]) }
+    lines = -> { Array.new(tc.draw(integers(min_value: 0, max_value: 2))) { body(tc, %w[id quantity sku unitPrice]) } }
+    body(tc, %w[id status placedAt shippedAt deliveryDate giftWrap discountRate payment lines], { "payment" => payment, "lines" => lines })
+  end
+
+  # A problem as text, with the path in the record's terms: wire keys, and
+  # `.key` for `["key"]`. An alias such as `line_item` and an interface such
+  # as `_LineItem` name the same schema.
+  def said(path, problem)
+    "#{path} expected #{problem.expected.delete("_").downcase}, got #{problem.actual}"
+  end
+
+  def test_a_hash_and_the_model_around_it_break_in_the_same_places
+    Hegel.test(**SETTINGS) do |tc|
+      data = draw_order(tc)
+      # An object reads a missing key as nil: a missing required key is nil
+      # to the readers, and an optional key that holds nil is allowed.
+      expected = conform.problems(data, "Shop::Contract::order").filter_map do |problem|
+        next if problem.actual == "nil" && OPTIONAL.include?(problem.path[/\w+\z/])
+        next said(problem.path, problem) unless problem.actual == MISSING
+        next if problem.expected.end_with?("?")
+
+        said(problem.path, problem.with(actual: "nil"))
+      end
+      found = conform.problems(WrappingApiObject.new(data), "Shop::Contract::_Order")
+      readers, brackets = found.partition { _1.path.start_with?("$.") }
+      assert_equal expected.sort, readers.map { said(_1.path.gsub(/_([a-z])/) { $1.upcase }, _1) }.sort, data.inspect
+      assert_equal expected.sort, brackets.map { said(_1.path.gsub(/\["(\w+)"\]/) { ".#{$1}" }, _1) }.sort, data.inspect
+    end
+  end
+end
