@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-10
 
 - `SchemaSplint::Conform` holds an object to an interface, such as a model that answers through `method_missing`: it calls every reader and `[]` with every key, follows nested objects, and reports a wrong value or a call that raises at its path (`$.payment.amount`, `$["payment"]["amount"]`). It used to stop with "does not check ... yet".
 - `SchemaSplint::Conform#answers(object, interface)` says how the object answers each reader of the interface: `:def`, `:method_missing`, or `:nothing`.
