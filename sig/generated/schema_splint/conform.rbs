@@ -52,6 +52,16 @@ module SchemaSplint
     # @rbs type: String
     def check!: (untyped value, String type) -> untyped
 
+    # How the object answers each reader of an interface: with a public
+    # `def`, only through `method_missing`, or not at all. A reader that
+    # `method_missing` answers is one a search for `def name` finds in the
+    # RBS and nowhere in the application. This is a fact, not a break, so it
+    # stays out of `problems`.
+    # @rbs value: untyped
+    # @rbs type: String
+    # @rbs return: Hash[Symbol, :def | :method_missing | :nothing]
+    def answers: (untyped value, String type) -> Hash[Symbol, :def | :method_missing | :nothing]
+
     private
 
     # @rbs value: untyped
@@ -78,6 +88,53 @@ module SchemaSplint
     # @rbs path: String
     # @rbs found: Array[Problem]
     def instance: (untyped value, RBS::Types::ClassInstance type, String path, Array[Problem] found) -> untyped
+
+    # An object typed by an interface, such as a model that answers through
+    # `method_missing`, is checked by calling what the interface declares:
+    # every reader, and `[]` with every key. A call runs the object's own
+    # name mapping and wrapping, which Steep takes on trust from the one RBS
+    # line that says what the client returns.
+    #
+    # The readers and the brackets are followed as two chains (`$.payment`
+    # goes on with readers, `$["payment"]` with brackets), so a nested object
+    # is called twice, not once per way of reaching every level above it.
+    # @rbs value: untyped
+    # @rbs type: RBS::Types::Interface
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def interface: (untyped value, RBS::Types::Interface type, String path, Array[Problem] found) -> untyped
+
+    # @rbs value: untyped
+    # @rbs decl: RBS::AST::Declarations::Interface
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def brackets: (untyped value, RBS::AST::Declarations::Interface decl, String path, Array[Problem] found) -> untyped
+
+    # @rbs type: RBS::Types::Interface
+    # @rbs return: RBS::AST::Declarations::Interface
+    def interface_decl: (RBS::Types::Interface type) -> RBS::AST::Declarations::Interface
+
+    # The readers of an interface: the methods it declares with no
+    # parameters, other than `[]`.
+    # @rbs decl: RBS::AST::Declarations::Interface
+    # @rbs return: Array[RBS::AST::Members::MethodDefinition]
+    def readers: (RBS::AST::Declarations::Interface decl) -> Array[RBS::AST::Members::MethodDefinition]
+
+    # @rbs member: RBS::AST::Members::MethodDefinition
+    # @rbs return: untyped
+    def return_type: (RBS::AST::Members::MethodDefinition member) -> untyped
+
+    # Runs one call the interface declares. A call that raises is a break
+    # at that path: the object does not answer what the type promises.
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    # @rbs &block: () -> untyped
+    # @rbs return: [untyped]?
+    def called: (String path, Array[Problem] found) { () -> untyped } -> [ untyped ]?
+
+    # @rbs way: Symbol
+    # @rbs &block: () -> void
+    def following: (Symbol way) { () -> void } -> untyped
 
     # @rbs value: untyped
     # @rbs type: untyped

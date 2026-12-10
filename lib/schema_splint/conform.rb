@@ -42,6 +42,9 @@ module SchemaSplint
       loader = RBS::EnvironmentLoader.new
       signatures.each { loader.add(path: Pathname(_1)) }
       @env = RBS::Environment.from_loader(loader).resolve_type_names
+      # Which calls an interface check follows below: readers, brackets, or
+      # both at the top.
+      @way = nil #: Symbol?
     end
 
     # @rbs value: untyped
@@ -60,6 +63,36 @@ module SchemaSplint
       raise Broken.new(type, found) unless found.empty?
 
       value
+    end
+
+    # How the object answers each reader of an interface: with a public
+    # `def`, only through `method_missing`, or not at all. A reader that
+    # `method_missing` answers is one a search for `def name` finds in the
+    # RBS and nowhere in the application. This is a fact, not a break, so it
+    # stays out of `problems`.
+    # @rbs value: untyped
+    # @rbs type: String
+    # @rbs return: Hash[Symbol, :def | :method_missing | :nothing]
+    def answers(value, type)
+      parsed = RBS::Parser.parse_type(type.start_with?("::") ? type : "::#{type}")
+      raise Error, "#{type} is not an interface" unless parsed.is_a?(RBS::Types::Interface)
+
+      readers(interface_decl(parsed)).to_h do |member|
+        name = member.name
+        next [name, :def] if value.class.public_method_defined?(name)
+
+        begin
+          value.public_send(name)
+          [name, :method_missing]
+        rescue NoMethodError => e
+          # The object's own NoMethodError for this name: nothing answers.
+          # One raised further in, by what method_missing calls, means it
+          # did answer.
+          [name, e.name == name && e.receiver.equal?(value) ? :nothing : :method_missing]
+        rescue StandardError
+          [name, :method_missing]
+        end
+      end
     end
 
     private
@@ -88,6 +121,7 @@ module SchemaSplint
         found << Problem.new(path:, expected: "nil", actual: describe(value)) unless value.nil?
       when RBS::Types::Bases::Any, RBS::Types::Bases::Top then nil
       when RBS::Types::ClassInstance then instance(value, type, path, found)
+      when RBS::Types::Interface then interface(value, type, path, found)
       else raise Error, "schema_splint does not check #{type} yet"
       end
     end
@@ -134,6 +168,114 @@ module SchemaSplint
       elsif value.is_a?(Hash) && type.args.size == 2
         value.each { |key, item| check(item, type.args.last, "#{path}.#{key}", found) }
       end
+    end
+
+    # An object typed by an interface, such as a model that answers through
+    # `method_missing`, is checked by calling what the interface declares:
+    # every reader, and `[]` with every key. A call runs the object's own
+    # name mapping and wrapping, which Steep takes on trust from the one RBS
+    # line that says what the client returns.
+    #
+    # The readers and the brackets are followed as two chains (`$.payment`
+    # goes on with readers, `$["payment"]` with brackets), so a nested object
+    # is called twice, not once per way of reaching every level above it.
+    # @rbs value: untyped
+    # @rbs type: RBS::Types::Interface
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def interface(value, type, path, found)
+      decl = interface_decl(type)
+      way = @way
+      unless way == :brackets
+        readers(decl).each do |member|
+          at = "#{path}.#{member.name}"
+          following(:readers) do
+            answer = called(at, found) { value.public_send(member.name) }
+            check(answer.first, return_type(member), at, found) if answer
+          end
+        end
+      end
+      brackets(value, decl, path, found) unless way == :readers
+    end
+
+    # @rbs value: untyped
+    # @rbs decl: RBS::AST::Declarations::Interface
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def brackets(value, decl, path, found)
+      bracket = decl.members.find { _1.is_a?(RBS::AST::Members::MethodDefinition) && _1.name == :[] }
+      return unless bracket.is_a?(RBS::AST::Members::MethodDefinition)
+
+      bracket.overloads.each do |overload|
+        function = overload.method_type.type #: untyped
+        keys = function.required_positionals.first&.type
+        by_string = nil #: Array[Problem]?
+        (keys.is_a?(RBS::Types::Union) ? keys.types : [keys]).each do |literal|
+          next unless literal.is_a?(RBS::Types::Literal)
+
+          at = "#{path}[#{literal.literal.inspect}]"
+          mine = [] #: Array[Problem]
+          following(:brackets) do
+            answer = called(at, mine) { value[literal.literal] }
+            check(answer.first, function.return_type, at, mine) if answer
+          end
+          # A symbol key that breaks the way the string key does adds nothing.
+          next if by_string && mine.map { [_1.expected, _1.actual] } == by_string.map { [_1.expected, _1.actual] }
+
+          by_string ||= mine
+          found.concat(mine)
+        end
+      end
+    end
+
+    # @rbs type: RBS::Types::Interface
+    # @rbs return: RBS::AST::Declarations::Interface
+    def interface_decl(type)
+      entry = @env.interface_decls[type.name] or raise Error, "no interface #{type.name} in the signatures"
+      entry.decl
+    end
+
+    # The readers of an interface: the methods it declares with no
+    # parameters, other than `[]`.
+    # @rbs decl: RBS::AST::Declarations::Interface
+    # @rbs return: Array[RBS::AST::Members::MethodDefinition]
+    def readers(decl)
+      decl.members.filter_map do |member|
+        next unless member.is_a?(RBS::AST::Members::MethodDefinition) && member.name != :[]
+
+        function = member.overloads.first&.method_type&.type
+        member if function.is_a?(RBS::Types::Function) && function.param_to_s.empty?
+      end
+    end
+
+    # @rbs member: RBS::AST::Members::MethodDefinition
+    # @rbs return: untyped
+    def return_type(member)
+      function = member.overloads.first&.method_type&.type #: untyped
+      function.return_type
+    end
+
+    # Runs one call the interface declares. A call that raises is a break
+    # at that path: the object does not answer what the type promises.
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    # @rbs &block: () -> untyped
+    # @rbs return: [untyped]?
+    def called(path, found)
+      [yield]
+    rescue StandardError => e
+      found << Problem.new(path:, expected: "an answer", actual: "#{e.class}: #{e.message.lines.first.to_s.chomp[0, 120]}")
+      nil
+    end
+
+    # @rbs way: Symbol
+    # @rbs &block: () -> void
+    def following(way)
+      outer = @way
+      @way = way
+      yield
+    ensure
+      @way = outer
     end
 
     # @rbs value: untyped

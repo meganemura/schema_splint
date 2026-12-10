@@ -80,4 +80,26 @@ String keys, symbol keys, and `with_indifferent_access` hashes are all read. Key
 schema-splint conform --sig sig --type Shop::Contract::order spec/fixtures/shop/*.json
 ```
 
+## Hold the object to it
+
+Steep trusts the one RBS line that says the client returns `Contract::_Order`. `Conform` checks that line: given an object and an interface, it calls every reader and `[]` with every key, so the model's own name mapping and wrapping run.
+
+```ruby
+contract.problems(ApiObject.new(body), "Shop::Contract::_Order")
+# => [$.lines[0].quantity expected an answer, got NoMethodError: undefined method 'quantity' for an instance of ActiveSupport::HashWithIndifferentAccess, ...]
+```
+
+Here Steep passes `order["lines"].sum(&:quantity)`, but the model wraps a nested hash and not the hashes in an array, so the call raises. A call that raises is reported at its path. The readers and the brackets are followed separately, as `$.payment.amount` and `$["payment"]["amount"]`.
+
+`answers` says how the object answers each reader: with a `def`, only through `method_missing`, or not at all.
+
+```ruby
+contract.answers(ApiObject.new(body), "Shop::Contract::_Order")
+# => {id: :def, status: :method_missing, payment: :method_missing, ...}
+```
+
+A reader that only `method_missing` answers has no `def` in the application. A search for `def shipped_at` finds it in the RBS under `sig/`, where the interface declares it.
+
+An object reads a missing key and a null value the same way, as nil. So a missing required field is reported only when its type does not allow nil.
+
 [Japanese](README.ja.md)
