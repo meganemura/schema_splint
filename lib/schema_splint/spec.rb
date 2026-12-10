@@ -39,8 +39,10 @@ module SchemaSplint
       (@doc.dig("components", "schemas") || {}).keys
     end
 
+    # An id comes from `operation_ids`, so one the document lacks is a caller's
+    # mistake, raised here rather than handed on as nil.
     # @rbs id: String
-    # @rbs return: Operation?
+    # @rbs return: Operation
     def operation(id)
       (@doc["paths"] || {}).each do |template, item|
         item.each do |verb, op|
@@ -50,7 +52,7 @@ module SchemaSplint
           return Operation.new(id:, verb: verb.to_sym, template:, parameters: params.map { deref(_1) }, operation: op)
         end
       end
-      nil
+      raise Error, "#{path}: no operation #{id}"
     end
 
     #: () -> Array[String]

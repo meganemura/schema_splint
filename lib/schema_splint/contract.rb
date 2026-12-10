@@ -44,7 +44,7 @@ module SchemaSplint
       end
       body << "" unless body.empty?
       @spec.operation_ids.each do |id|
-        op = @spec.operation(id) or next
+        op = @spec.operation(id)
         (op.operation["responses"] || {}).each do |status, response|
           next unless status.to_s.match?(/\A2(\d\d|XX)\z/)
 

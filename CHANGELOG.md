@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The signatures of `SchemaSplint::CLI.run`, `.rbs`, and `.conform` take `IO | StringIO` for `out:` and `err:`, so a caller that captures the output passes Steep. `out:` was `untyped` and `err:` was `IO`.
+- `SchemaSplint::Spec#operation` raises `SchemaSplint::Error` for an id the document does not have, and its signature returns `Operation`. It returned nil.
 
 ## [0.2.0] - 2026-12-10
 

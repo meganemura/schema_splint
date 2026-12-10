@@ -22,9 +22,11 @@ module SchemaSplint
     # : () -> Array[String]
     def schema_names: () -> Array[String]
 
+    # An id comes from `operation_ids`, so one the document lacks is a caller's
+    # mistake, raised here rather than handed on as nil.
     # @rbs id: String
-    # @rbs return: Operation?
-    def operation: (String id) -> Operation?
+    # @rbs return: Operation
+    def operation: (String id) -> Operation
 
     # : () -> Array[String]
     def operation_ids: () -> Array[String]

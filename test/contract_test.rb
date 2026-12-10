@@ -90,6 +90,12 @@ class ContractTest < Minitest::Test
     end
   end
 
+  def test_an_operation_the_spec_does_not_have_is_refused
+    spec = SchemaSplint::Spec.load(File.join(FIXTURE, "openapi.yaml"))
+    error = assert_raises(SchemaSplint::Error) { spec.operation("noSuchOperation") }
+    assert_equal "#{spec.path}: no operation noSuchOperation", error.message
+  end
+
   def test_steep_holds_the_code_to_the_same_rbs
     skip "steep is not installed" unless system("steep --version", out: File::NULL, err: File::NULL)
     Dir.mktmpdir do |dir|
