@@ -105,4 +105,6 @@ A reader that only `method_missing` answers has no `def` in the application. A s
 
 An object reads a missing key and a null value the same way, as nil. So a missing required field is reported only when its type does not allow nil.
 
+---
+
 [Japanese](README.ja.md)
