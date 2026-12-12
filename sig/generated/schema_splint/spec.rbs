@@ -6,6 +6,8 @@ module SchemaSplint
   # reference into another file is refused, because guessing what that file
   # holds would let the generated types drift from the real contract.
   class Spec
+    @doc: Hash[String, untyped]
+
     attr_reader path: String
 
     # @rbs path: String
@@ -37,22 +39,29 @@ module SchemaSplint
     def deref: (Hash[String, untyped] node) -> Hash[String, untyped]
 
     class Operation < Data
-      attr_reader id(): untyped
+      attr_reader id(): String
 
-      attr_reader verb(): untyped
+      attr_reader verb(): Symbol
 
-      attr_reader template(): untyped
+      attr_reader template(): String
 
-      attr_reader parameters(): untyped
+      attr_reader parameters(): Array[Hash[String, untyped]]
 
-      attr_reader operation(): untyped
+      attr_reader operation(): Hash[String, untyped]
 
-      def self.new: (untyped id, untyped verb, untyped template, untyped parameters, untyped operation) -> instance
-                  | (id: untyped, verb: untyped, template: untyped, parameters: untyped, operation: untyped) -> instance
+      def self.new: (String id, Symbol verb, String template, Array[Hash[String, untyped]] parameters, Hash[String, untyped] operation) -> instance
+                  | (id: String, verb: Symbol, template: String, parameters: Array[Hash[String, untyped]], operation: Hash[String, untyped]) -> instance
 
       def self.members: () -> [ :id, :verb, :template, :parameters, :operation ]
 
       def members: () -> [ :id, :verb, :template, :parameters, :operation ]
     end
+
+    private
+
+    # A decimal segment indexes an array but stays a string in an object.
+    # Splitting with a limit keeps the empty key after a trailing slash.
+    # : (String ref) -> Hash[String, untyped]?
+    def pointer: (String ref) -> Hash[String, untyped]?
   end
 end

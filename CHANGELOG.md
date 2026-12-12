@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Local OpenAPI references can traverse arrays and empty object keys. A reference inside a component uses the nested schema, even if another component has the same name as the last path segment. Invalid array indexes and recursive inline references fail before replacing the contract.
+- The signatures for operations now describe the operation ID, HTTP verb, path template, parameters and source object.
+
 - Inline maps with typed `additionalProperties` keep their lookup types on a model, including when the map itself is optional. The signatures for contract generation also specify the return types of the name converters and type helpers.
 - Named maps with typed `additionalProperties` now have a string lookup on their interface. Conform checks the entries when the model exposes a hash.
 - Keys and enum strings containing Ruby interpolation markers such as `#{id}` keep their exact spelling when the RBS is read back.

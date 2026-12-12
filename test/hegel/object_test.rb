@@ -85,6 +85,17 @@ class ObjectPropertyTest < Minitest::Test
     end
   end
 
+  def test_local_pointers_distinguish_array_indexes_from_keys
+    Hegel.test(**SETTINGS) do |tc|
+      index = tc.draw(integers(min_value: 0, max_value: 12))
+      key = tc.draw(sampled_from(["", "0", "01", "/", "~", "a~/b", "~1", "~0", "値"]))
+      token = key.gsub("~", "~0").gsub("/", "~1")
+      choices = Array.new(13) { |i| { key => { "position" => i } } }
+      spec = SchemaSplint::Spec.new("shop.json", { "x-choices" => choices })
+      assert_equal({ "position" => index }, spec.deref({ "$ref" => "#/x-choices/#{index}/#{token}" }))
+    end
+  end
+
   def test_inline_and_named_string_maps_agree_on_the_same_model_values
     catalog = Struct.new(:prices, :sales, :labels)
     Hegel.test(**SETTINGS) do |tc|

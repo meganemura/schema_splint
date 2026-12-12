@@ -10,6 +10,8 @@ module SchemaSplint
   # reference into another file is refused, because guessing what that file
   # holds would let the generated types drift from the real contract.
   class Spec
+    # @rbs @doc: Hash[String, untyped]
+
     attr_reader :path #: String
 
     # @rbs path: String
@@ -66,16 +68,43 @@ module SchemaSplint
     def deref(node)
       seen = [] #: Array[String]
       while (ref = node["$ref"])
-        raise Error, "#{path}: $ref #{ref} points outside this document; bundle the spec first" unless ref.start_with?("#/")
+        raise Error, "#{path}: $ref #{ref} points outside this document; bundle the spec first" unless ref.is_a?(String) && ref.start_with?("#/")
         raise Error, "#{path}: $ref cycle at #{ref}" if seen.include?(ref)
 
         seen << ref
-        node = @doc.dig(*ref.delete_prefix("#/").split("/").map { _1.gsub("~1", "/").gsub("~0", "~") }) or
-          raise Error, "#{path}: $ref #{ref} points at nothing"
+        node = pointer(ref) || raise(Error, "#{path}: $ref #{ref} points at nothing")
       end
       node
     end
 
-    Operation = Data.define(:id, :verb, :template, :parameters, :operation)
+    Operation = Data.define(
+      :id,         #: String
+      :verb,       #: Symbol
+      :template,   #: String
+      :parameters, #: Array[Hash[String, untyped]]
+      :operation   #: Hash[String, untyped]
+    )
+
+    private
+
+    # A decimal segment indexes an array but stays a string in an object.
+    # Splitting with a limit keeps the empty key after a trailing slash.
+    #: (String ref) -> Hash[String, untyped]?
+    def pointer(ref)
+      current = @doc #: untyped
+      ref.split("/", -1).drop(1).each do |part|
+        case current
+        when Hash
+          current = current[part.gsub("~1", "/").gsub("~0", "~")]
+        when Array
+          return unless part.match?(/\A(?:0|[1-9][0-9]*)\z/) && part.size <= current.size.to_s.size
+
+          current = current[part.to_i]
+        else
+          return
+        end
+      end
+      current if current.is_a?(Hash)
+    end
   end
 end

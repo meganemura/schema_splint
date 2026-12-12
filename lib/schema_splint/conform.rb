@@ -13,6 +13,9 @@ module SchemaSplint
   #
   # Keys the type does not name are ignored, as a tolerant reader would.
   class Conform
+    # @rbs @env: RBS::Environment
+    # @rbs @way: Symbol?
+
     # One place a value breaks the type: its JSON path, the type it should
     # have, and what it holds.
     Problem = Data.define(
@@ -305,10 +308,12 @@ module SchemaSplint
     # @rbs &block: () -> void
     def following(way)
       outer = @way
-      @way = way
-      yield
-    ensure
-      @way = outer
+      begin
+        @way = way
+        yield
+      ensure
+        @way = outer
+      end
     end
 
     # @rbs value: untyped

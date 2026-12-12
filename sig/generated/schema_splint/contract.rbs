@@ -11,6 +11,16 @@ module SchemaSplint
   # Formats stay strings (a date-time is a String on the wire); turning them
   # into Time is the application's translation, not the contract's.
   class Contract
+    @expanding: Array[String]
+
+    @objects: bool
+
+    @map_names: Hash[String, String]
+
+    @module_name: String
+
+    @spec: Spec
+
     # @rbs spec: Spec
     # @rbs module_name: String
     def initialize: (Spec spec, String module_name) -> untyped
@@ -60,6 +70,11 @@ module SchemaSplint
     # @rbs node: Hash[String, untyped]
     # @rbs return: String
     def type_of: (Hash[String, untyped] node) -> String
+
+    # Only top-level schemas have aliases. An array index or a property
+    # name at the end of a longer pointer can name an unrelated schema.
+    # : (String ref, Hash[String, untyped] target) -> String
+    def inline_reference: (String ref, Hash[String, untyped] target) -> String
 
     # Inline maps with the same lookup result share a structural type. A
     # generated name must leave even a later schema its own interface name.

@@ -9,6 +9,10 @@ module SchemaSplint
   #
   # Keys the type does not name are ignored, as a tolerant reader would.
   class Conform
+    @way: Symbol?
+
+    @env: RBS::Environment
+
     # One place a value breaks the type: its JSON path, the type it should
     # have, and what it holds.
     class Problem < Data

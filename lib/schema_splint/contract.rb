@@ -12,12 +12,20 @@ module SchemaSplint
   # Formats stay strings (a date-time is a String on the wire); turning them
   # into Time is the application's translation, not the contract's.
   class Contract
+    # @rbs @spec: Spec
+    # @rbs @module_name: String
+    # @rbs @map_names: Hash[String, String]
+    # @rbs @objects: bool
+    # @rbs @expanding: Array[String]
+
     # @rbs spec: Spec
     # @rbs module_name: String
     def initialize(spec, module_name)
       @spec = spec
       @module_name = module_name
-      @map_names = {} #: Hash[String, String]
+      @map_names = {}
+      @objects = false
+      @expanding = []
     end
 
     # The name an alias gets: OrderPage -> order_page.
@@ -43,7 +51,8 @@ module SchemaSplint
       @spec.schema_names.each do |name|
         schema = @spec.schema(name) || {}
         body << "type #{Contract.alias_name(name)} = #{type_of(schema)}"
-        body.concat(interface(name, @spec.deref(schema))) if object_schema?(@spec.deref(schema))
+        target = @spec.deref(schema)
+        body.concat(interface(name, target)) if object_schema?(target)
       end
       @map_names.each do |result, name|
         body.concat(["interface #{name}", "  def []: (String) -> #{result}", "end"])
@@ -139,10 +148,16 @@ module SchemaSplint
     # @rbs return: String
     def type_of(node)
       if (ref = node["$ref"])
-        raise Error, "#{@spec.path}: $ref #{ref} is not a local schema" unless ref.start_with?("#/components/schemas/")
+        unless ref.is_a?(String) && ref.start_with?("#/components/schemas/")
+          raise Error, "#{@spec.path}: $ref #{ref} is not a local schema"
+        end
 
-        name = ref.split("/").last
-        return nullable(Contract.interface_name(name), node) if @objects && object_schema?(@spec.deref(node))
+        target = @spec.deref(node)
+        segment = ref.delete_prefix("#/components/schemas/")
+        return nullable(inline_reference(ref, target), node) if segment.include?("/")
+
+        name = segment.gsub("~1", "/").gsub("~0", "~")
+        return nullable(Contract.interface_name(name), node) if @objects && object_schema?(target)
 
         return nullable(Contract.alias_name(name), node)
       end
@@ -191,6 +206,20 @@ module SchemaSplint
       kinds = [object(node)] if kinds.empty? && (node["properties"] || node["additionalProperties"])
       kinds = ["untyped"] if kinds.empty?
       nullable(union(kinds), node, force: null)
+    end
+
+    # Only top-level schemas have aliases. An array index or a property
+    # name at the end of a longer pointer can name an unrelated schema.
+    #: (String ref, Hash[String, untyped] target) -> String
+    def inline_reference(ref, target)
+      raise Error, "#{@spec.path}: recursive inline $ref #{ref}" if @expanding.include?(ref)
+
+      @expanding << ref
+      begin
+        type_of(target)
+      ensure
+        @expanding.pop
+      end
     end
 
     # Inline maps with the same lookup result share a structural type. A
