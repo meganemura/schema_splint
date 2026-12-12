@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Inline maps with typed `additionalProperties` keep their lookup types on a model, including when the map itself is optional. The signatures for contract generation also specify the return types of the name converters and type helpers.
 - Named maps with typed `additionalProperties` now have a string lookup on their interface. Conform checks the entries when the model exposes a hash.
 - Keys and enum strings containing Ruby interpolation markers such as `#{id}` keep their exact spelling when the RBS is read back.
 - The RBS command reports empty enums and enum values without RBS literals before replacing the contract.

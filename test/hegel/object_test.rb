@@ -85,6 +85,19 @@ class ObjectPropertyTest < Minitest::Test
     end
   end
 
+  def test_inline_and_named_string_maps_agree_on_the_same_model_values
+    catalog = Struct.new(:prices, :sales, :labels)
+    Hegel.test(**SETTINGS) do |tc|
+      key = tc.draw(text(max_size: 8))
+      map = { key => tc.draw(leaf) }
+      model = catalog.new(nil, nil, map)
+      named = conform.problems(map, "Shop::Contract::_Metadata")
+      inline = conform.problems(model, "Shop::Contract::_Catalog")
+      assert_equal named.map(&:expected), inline.map(&:expected)
+      assert_equal named.map(&:actual), inline.map(&:actual)
+    end
+  end
+
   def test_map_lookup_allows_nil_but_a_present_wire_value_still_has_its_declared_type
     Hegel.test(**SETTINGS) do |tc|
       key = tc.draw(text(max_size: 10))

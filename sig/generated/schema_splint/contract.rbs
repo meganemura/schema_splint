@@ -17,11 +17,13 @@ module SchemaSplint
 
     # The name an alias gets: OrderPage -> order_page.
     # @rbs name: String
-    def self.alias_name: (String name) -> untyped
+    # @rbs return: String
+    def self.alias_name: (String name) -> String
 
     # The interface name for a schema: Order -> _Order.
     # @rbs name: String
-    def self.interface_name: (String name) -> untyped
+    # @rbs return: String
+    def self.interface_name: (String name) -> String
 
     # : () -> String
     def to_rbs: () -> String
@@ -44,32 +46,45 @@ module SchemaSplint
     TAKEN_READERS: untyped
 
     # @rbs schema: Hash[String, untyped]
-    def object_schema?: (Hash[String, untyped] schema) -> untyped
+    # @rbs return: bool
+    def object_schema?: (Hash[String, untyped] schema) -> bool
 
     # @rbs &block: () -> String
-    def with_objects: () { () -> String } -> untyped
+    # @rbs return: String
+    def with_objects: () { () -> String } -> String
 
     # @rbs type: String
-    def optional: (String type) -> untyped
+    # @rbs return: String
+    def optional: (String type) -> String
 
     # @rbs node: Hash[String, untyped]
-    def type_of: (Hash[String, untyped] node) -> untyped
+    # @rbs return: String
+    def type_of: (Hash[String, untyped] node) -> String
 
-    # Inside an interface an object without a name has no interface to be,
-    # so it is untyped rather than a record its class could not satisfy.
+    # Inline maps with the same lookup result share a structural type. A
+    # generated name must leave even a later schema its own interface name.
+    # : (String result) -> String
+    def map_name: (String result) -> String
+
+    # An unnamed model with fixed fields has no declared interface. A map
+    # needs only a string lookup, even if its class is not a Hash.
     # @rbs node: Hash[String, untyped]
-    def object: (Hash[String, untyped] node) -> untyped
+    # @rbs return: String
+    def object: (Hash[String, untyped] node) -> String
 
     # @rbs properties: Hash[String, Hash[String, untyped]]
     # @rbs required: Array[String]
-    def record: (Hash[String, Hash[String, untyped]] properties, Array[String] required) -> untyped
+    # @rbs return: String
+    def record: (Hash[String, Hash[String, untyped]] properties, Array[String] required) -> String
 
     # @rbs types: Array[String]
-    def union: (Array[String] types) -> untyped
+    # @rbs return: String
+    def union: (Array[String] types) -> String
 
     # @rbs type: String
     # @rbs node: Hash[String, untyped]
     # @rbs force: untyped
-    def nullable: (String type, Hash[String, untyped] node, ?force: untyped) -> untyped
+    # @rbs return: String
+    def nullable: (String type, Hash[String, untyped] node, ?force: untyped) -> String
   end
 end

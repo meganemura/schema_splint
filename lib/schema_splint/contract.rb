@@ -17,11 +17,12 @@ module SchemaSplint
     def initialize(spec, module_name)
       @spec = spec
       @module_name = module_name
-      @refused = [] #: Array[String]
+      @map_names = {} #: Hash[String, String]
     end
 
     # The name an alias gets: OrderPage -> order_page.
     # @rbs name: String
+    # @rbs return: String
     def self.alias_name(name)
       snake = SchemaSplint.snake(name.gsub(/[^A-Za-z0-9_]/, "_"))
       snake.match?(/\A[a-z_]/) ? snake : "t_#{snake}"
@@ -29,18 +30,23 @@ module SchemaSplint
 
     # The interface name for a schema: Order -> _Order.
     # @rbs name: String
+    # @rbs return: String
     def self.interface_name(name)
       "_" + name.gsub(/[^A-Za-z0-9]+/, "_").sub(/\A./, &:upcase)
     end
 
     #: () -> String
     def to_rbs
+      @map_names.clear
       lines = ["# Written by schema_splint from #{File.basename(@spec.path)}. Do not edit; change the spec and run it again.", ""]
       body = [] #: Array[String]
       @spec.schema_names.each do |name|
         schema = @spec.schema(name) || {}
         body << "type #{Contract.alias_name(name)} = #{type_of(schema)}"
         body.concat(interface(name, @spec.deref(schema))) if object_schema?(@spec.deref(schema))
+      end
+      @map_names.each do |result, name|
+        body.concat(["interface #{name}", "  def []: (String) -> #{result}", "end"])
       end
       body << "" unless body.empty?
       @spec.operation_ids.each do |id|
@@ -109,9 +115,11 @@ module SchemaSplint
     TAKEN_READERS = %w[class hash method send object_id display freeze dup clone then tap inspect to_s].freeze
 
     # @rbs schema: Hash[String, untyped]
+    # @rbs return: bool
     def object_schema?(schema) = schema["type"] == "object" || (schema["type"].nil? && schema.key?("properties"))
 
     # @rbs &block: () -> String
+    # @rbs return: String
     def with_objects
       @objects = true
       yield
@@ -120,6 +128,7 @@ module SchemaSplint
     end
 
     # @rbs type: String
+    # @rbs return: String
     def optional(type)
       return type if type == "nil" || type == "untyped" || type.end_with?("?")
 
@@ -127,6 +136,7 @@ module SchemaSplint
     end
 
     # @rbs node: Hash[String, untyped]
+    # @rbs return: String
     def type_of(node)
       if (ref = node["$ref"])
         raise Error, "#{@spec.path}: $ref #{ref} is not a local schema" unless ref.start_with?("#/components/schemas/")
@@ -183,14 +193,30 @@ module SchemaSplint
       nullable(union(kinds), node, force: null)
     end
 
-    # Inside an interface an object without a name has no interface to be,
-    # so it is untyped rather than a record its class could not satisfy.
-    # @rbs node: Hash[String, untyped]
-    def object(node)
-      return "untyped" if @objects
+    # Inline maps with the same lookup result share a structural type. A
+    # generated name must leave even a later schema its own interface name.
+    #: (String result) -> String
+    def map_name(result)
+      @map_names[result] ||= begin
+        taken = @spec.schema_names.map { Contract.interface_name(_1) } + @map_names.values
+        index = @map_names.size + 1
+        index += 1 while taken.include?("_StringMap#{index}")
+        "_StringMap#{index}"
+      end
+    end
 
+    # An unnamed model with fixed fields has no declared interface. A map
+    # needs only a string lookup, even if its class is not a Hash.
+    # @rbs node: Hash[String, untyped]
+    # @rbs return: String
+    def object(node)
       properties = node["properties"] || {}
       extra = node["additionalProperties"]
+      if @objects
+        return map_name(optional(type_of(extra))) if properties.empty? && extra.is_a?(Hash) && !extra.empty?
+
+        return "untyped"
+      end
       return record(properties, Array(node["required"])) unless properties.empty?
       return "Hash[String, #{type_of(extra)}]" if extra.is_a?(Hash) && !extra.empty?
 
@@ -199,6 +225,7 @@ module SchemaSplint
 
     # @rbs properties: Hash[String, Hash[String, untyped]]
     # @rbs required: Array[String]
+    # @rbs return: String
     def record(properties, required)
       return "Hash[String, untyped]" if properties.empty?
 
@@ -207,6 +234,7 @@ module SchemaSplint
     end
 
     # @rbs types: Array[String]
+    # @rbs return: String
     def union(types)
       types = types.uniq
       types.size == 1 ? types.first.to_s : "(#{types.join(" | ")})"
@@ -215,6 +243,7 @@ module SchemaSplint
     # @rbs type: String
     # @rbs node: Hash[String, untyped]
     # @rbs force: untyped
+    # @rbs return: String
     def nullable(type, node, force: false)
       return type unless force || node["nullable"] == true
 

@@ -67,6 +67,16 @@ paths:
               schema: { $ref: "#/components/schemas/Order" }
 components:
   schemas:
+    StringMap1:
+      type: object
+      properties:
+        name: { type: string }
+    Catalog:
+      type: object
+      properties:
+        prices: { type: object, additionalProperties: { type: integer } }
+        sales: { type: object, additionalProperties: { type: [integer, "null"] } }
+        labels: { type: object, additionalProperties: { type: string } }
     Metadata:
       type: object
       additionalProperties: { type: string }

@@ -33,6 +33,7 @@ class OverlayTest < Minitest::Test
   # returns. Nothing in the Ruby changes.
   CLIENT_RBS = <<~RBS
     module Shop
+      def self.catalog: () -> Contract::_Catalog
       def self.order: (String id) -> Contract::_Order
       def self.fetch: (String path) -> String
     end
@@ -51,6 +52,11 @@ class OverlayTest < Minitest::Test
     order.payment.amount.upcase
     order.metadata&.[]("size")&.upcase
     order[:metadata]&.[]("size").upcase
+    Shop.catalog.prices&.[]("sku")&.abs
+    Shop.catalog[:sales]&.[]("sku")&.abs
+    Shop.catalog.labels&.[]("sku")&.upcase
+    Shop.catalog.prices&.[]("sku")&.upcase
+    Shop.catalog.prices&.[](1)
   RUBY
 
   def test_steep_reports_exactly_the_reads_the_contract_does_not_promise
@@ -72,7 +78,9 @@ class OverlayTest < Minitest::Test
         "8: Type `::Shop::Contract::_Order` does not have method `legacy_flag`",
         "9: Cannot find compatible overloading of method `[]` of type `::Shop::Contract::_Order`",
         "10: Type `::Integer` does not have method `upcase`",
-        "12: Type `(::String | nil)` does not have method `upcase`"
+        "12: Type `(::String | nil)` does not have method `upcase`",
+        "16: Type `::Integer` does not have method `upcase`",
+        "17: Cannot pass a value of type `::Integer` as an argument of type `::String`"
       ], errors, out
     end
   end

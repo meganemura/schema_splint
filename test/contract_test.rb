@@ -70,6 +70,21 @@ class ContractTest < Minitest::Test
                  conform.problems(invalid, type).map(&:path).sort
   end
 
+  def test_inline_map_interfaces_keep_value_types_and_avoid_schema_names
+    spec = SchemaSplint::Spec.load(File.join(FIXTURE, "openapi.yaml"))
+    writer = SchemaSplint::Contract.new(spec, "Shop::Contract")
+    text = writer.to_rbs
+    assert_equal text, writer.to_rbs
+    assert_equal 1, text.scan(/interface _StringMap1$/).size
+    assert_equal 1, text.scan(/def \[\]: \(String\) -> Integer\?$/).size
+    type = "Shop::Contract::_Catalog"
+    catalog = Struct.new(:prices, :sales, :labels).new({ "sku" => 1 }, { "sku" => nil }, { "sku" => "bag" })
+    assert_empty conform.problems(catalog, type)
+    catalog["prices"]["sku"] = "free"
+    problems = conform.problems(catalog, type)
+    assert_includes problems.map(&:path), '$["prices"].sku'
+  end
+
   def test_metadata_interface_checks_the_available_entries
     type = "Shop::Contract::_Metadata"
     assert_empty conform.problems({ "size" => "M", gift: "yes" }, type)
