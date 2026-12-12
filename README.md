@@ -38,7 +38,7 @@ type order = { "status" => ("pending" | ...), "payment" => payment, "shippedAt" 
 
 - The **interface** types an object: a model or a hash with indifferent access. Steep checks an interface by its methods, whatever the class, so the existing model class needs no change and no RBS of its own. It has a reader per field (snake_case) and one `[]` overload per key, as a string or a symbol.
 - The **record** types a plain `JSON.parse` hash, with the wire's own string keys.
-- Optional keys are `?`, nullable values are `T?`, enums are literal unions. Formats stay `String`: a date-time is a string on the wire.
+- Optional keys are `?`, nullable values are `T?`, enums are literal unions. An enum can contain strings, integers, booleans and null. The command reports an empty enum or a value RBS cannot express as a literal before writing the file. Formats stay `String`: a date-time is a string on the wire.
 - An alias per success body of each operation, such as `get_order_200`, names the record of that response.
 
 Run it again with `--check` in CI. It writes nothing and fails when the file is stale, so a spec change reaches the code through a reviewed diff, and Steep then shows every place it breaks.

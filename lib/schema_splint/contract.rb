@@ -144,9 +144,17 @@ module SchemaSplint
       return "nil" if null && types.empty?
 
       if (values = node["enum"])
+        raise Error, "#{@spec.path}: empty enum has no values" if values.empty?
         return "nil" if values == [nil]
 
-        literals = values.compact.map { _1.is_a?(String) ? _1.inspect : _1.to_s }
+        # Inspecting an array or object would give a tuple or record, which
+        # is a structural type and cannot enforce equality to the enum value.
+        literals = values.compact.map do |value|
+          case value
+          when String, Integer, true, false then value.inspect
+          else raise Error, "#{@spec.path}: no RBS literal for enum value #{value.inspect}"
+          end
+        end
         return nullable(union(literals), node, force: values.include?(nil) || null)
       end
 

@@ -113,6 +113,23 @@ class ContractTest < Minitest::Test
     end
   end
 
+  def test_an_enum_without_an_exact_rbs_literal_leaves_the_previous_contract_intact
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "shop.json")
+      dest = File.join(dir, "shop.rbs")
+      args = ["rbs", "--spec", path, "--module", "Shop", "--out", dest]
+      File.write(dest, "module Shop\nend\n")
+      [[], [1, 1.5], [[1]], [{ "amount" => 1 }]].each do |values|
+        File.write(path, JSON.generate(openapi: "3.1.0", components: { schemas: { Discount: { enum: values } } }))
+        err = StringIO.new
+        assert_equal 1, SchemaSplint::CLI.run(args.dup, out: StringIO.new, err:)
+        assert_includes err.string, "enum"
+        assert_includes err.string, values.empty? ? "empty" : values.last.inspect
+        assert_equal "module Shop\nend\n", File.read(dest)
+      end
+    end
+  end
+
   def test_the_rbs_check_fails_when_the_spec_moved
     Dir.mktmpdir do |dir|
       spec = File.join(dir, "openapi.yaml")
