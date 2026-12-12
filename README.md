@@ -37,6 +37,7 @@ type order = { "status" => ("pending" | ...), "payment" => payment, "shippedAt" 
 ```
 
 - The **interface** types an object: a model or a hash with indifferent access. Steep checks an interface by its methods, whatever the class, so the existing model class needs no change and no RBS of its own. It has a reader per field (snake_case) and one `[]` overload per key, as a string or a symbol.
+- A named map with typed `additionalProperties` and no fixed fields gets a string lookup such as `def []: (String) -> String?`. A missing key returns nil. Conform checks the entries of a hash. For a model that only exposes `[]`, check the underlying data against the wire type to verify every entry.
 - The **record** types a plain `JSON.parse` hash, with the wire's own string keys.
 - Optional keys are `?`, nullable values are `T?`, enums are literal unions. An enum can contain strings, integers, booleans and null. The command reports an empty enum or a value RBS cannot express as a literal before writing the file. Formats stay `String`: a date-time is a string on the wire.
 - An alias per success body of each operation, such as `get_order_200`, names the record of that response.

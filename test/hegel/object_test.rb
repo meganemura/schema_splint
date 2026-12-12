@@ -85,6 +85,16 @@ class ObjectPropertyTest < Minitest::Test
     end
   end
 
+  def test_map_lookup_allows_nil_but_a_present_wire_value_still_has_its_declared_type
+    Hegel.test(**SETTINGS) do |tc|
+      key = tc.draw(text(max_size: 10))
+      value = tc.draw(leaf)
+      map = { key => value }
+      assert_equal value.is_a?(String), conform.problems(map, "Shop::Contract::metadata").empty?
+      assert_equal value.nil? || value.is_a?(String), conform.problems(map, "Shop::Contract::_Metadata").empty?
+    end
+  end
+
   def test_metadata_paths_round_trip_punctuation_and_non_ascii_names
     Hegel.test(**SETTINGS) do |tc|
       name = tc.draw(text(alphabet: "ab.\n\"\\/[0]雪", min_size: 0, max_size: 15))

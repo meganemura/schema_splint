@@ -95,6 +95,12 @@ module SchemaSplint
         symbol = key.match?(/\A[A-Za-z_]\w*\z/) ? ":#{key}" : ":#{literal}"
         "#{index.zero? ? "  def []: " : "        | "}(#{literal} | #{symbol}) -> #{type}"
       end
+      extra = schema["additionalProperties"]
+      if fields.empty? && extra.is_a?(Hash) && !extra.empty?
+        # Unlike a required field, a particular map key need not exist.
+        item = with_objects { type_of(extra) }
+        keys << "  def []: (String) -> #{optional(item)}"
+      end
       ["interface #{Contract.interface_name(name)}", *readers, *keys, "end"]
     end
 

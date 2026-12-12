@@ -70,6 +70,13 @@ class ContractTest < Minitest::Test
                  conform.problems(invalid, type).map(&:path).sort
   end
 
+  def test_metadata_interface_checks_the_available_entries
+    type = "Shop::Contract::_Metadata"
+    assert_empty conform.problems({ "size" => "M", gift: "yes" }, type)
+    assert_equal ['$.size expected String, got 42 (Integer)'], conform.problems({ "size" => 42 }, type).map(&:to_s)
+    assert_equal ['$["42"] expected key of type String, got 42 (Integer)'], conform.problems({ 42 => "M" }, type).map(&:to_s)
+  end
+
   def test_metadata_checks_the_keys_as_well_as_the_values
     metadata = { "size" => "M", gift: "yes", 42 => false, "sku.a" => 1 }
     problems = conform.problems(order.merge("metadata" => metadata), "Shop::Contract::order")

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Named maps with typed `additionalProperties` now have a string lookup on their interface. Conform checks the entries when the model exposes a hash.
 - Keys and enum strings containing Ruby interpolation markers such as `#{id}` keep their exact spelling when the RBS is read back.
 - The RBS command reports empty enums and enum values without RBS literals before replacing the contract.
 - OpenAPI schemas with `type: "null"` or `enum: [null]` now generate `nil` for both records and interfaces. A required null field must still appear in the JSON.

@@ -93,6 +93,13 @@ module SchemaSplint
     # @rbs found: Array[Problem]
     def instance: (untyped value, RBS::Types::ClassInstance type, String path, Array[Problem] found) -> untyped
 
+    # @rbs value: Hash[untyped, untyped]
+    # @rbs key_type: untyped
+    # @rbs value_type: untyped
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def map_entries: (Hash[untyped, untyped] value, untyped key_type, untyped value_type, String path, Array[Problem] found) -> untyped
+
     # An object typed by an interface, such as a model that answers through
     # `method_missing`, is checked by calling what the interface declares:
     # every reader, and `[]` with every key. A call runs the object's own

@@ -173,16 +173,23 @@ module SchemaSplint
       if value.is_a?(Array) && type.args.size == 1
         value.each_with_index { |item, index| check(item, type.args.first, "#{path}[#{index}]", found) }
       elsif value.is_a?(Hash) && type.args.size == 2
-        key_type = type.args.fetch(0)
-        value_type = type.args.fetch(1)
-        value.each do |key, item|
-          at = member_path(path, key.to_s)
-          # JSON.parse(symbolize_names: true) turns map keys into symbols too.
-          unless problems_of(key, key_type, at).empty? || (key.is_a?(Symbol) && problems_of(key.to_s, key_type, at).empty?)
-            found << Problem.new(path: at, expected: "key of type #{key_type}", actual: describe(key))
-          end
-          check(item, value_type, at, found)
+        map_entries(value, type.args.fetch(0), type.args.fetch(1), path, found)
+      end
+    end
+
+    # @rbs value: Hash[untyped, untyped]
+    # @rbs key_type: untyped
+    # @rbs value_type: untyped
+    # @rbs path: String
+    # @rbs found: Array[Problem]
+    def map_entries(value, key_type, value_type, path, found)
+      value.each do |key, item|
+        at = member_path(path, key.to_s)
+        # JSON.parse(symbolize_names: true) turns map keys into symbols too.
+        unless problems_of(key, key_type, at).empty? || (key.is_a?(Symbol) && problems_of(key.to_s, key_type, at).empty?)
+          found << Problem.new(path: at, expected: "key of type #{key_type}", actual: describe(key))
         end
+        check(item, value_type, at, found)
       end
     end
 
@@ -230,6 +237,12 @@ module SchemaSplint
         function = overload.method_type.type #: untyped
         keys = function.required_positionals.first&.type
         by_string = nil #: Array[Problem]?
+        # A map has no literal keys to probe. A hash exposes the entries
+        # we can check without guessing a name on an opaque model.
+        if keys.is_a?(RBS::Types::ClassInstance) && keys.name.to_s == "::String" && value.is_a?(Hash)
+          map_entries(value, keys, function.return_type, path, found)
+          next
+        end
         (keys.is_a?(RBS::Types::Union) ? keys.types : [keys]).each do |literal|
           next unless literal.is_a?(RBS::Types::Literal)
 

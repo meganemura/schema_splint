@@ -67,6 +67,9 @@ paths:
               schema: { $ref: "#/components/schemas/Order" }
 components:
   schemas:
+    Metadata:
+      type: object
+      additionalProperties: { type: string }
     Order:
       type: object
       required: [id, status, payment, lines, placedAt, shippedAt]
@@ -80,7 +83,7 @@ components:
         placedAt: { type: string, format: date-time }
         shippedAt: { type: [string, "null"], format: date-time }
         deliveryDate: { type: string, format: date }
-        metadata: { type: object, additionalProperties: { type: string } }
+        metadata: { $ref: "#/components/schemas/Metadata" }
         giftWrap: { type: boolean }
         discountRate: { type: number }
     Payment:

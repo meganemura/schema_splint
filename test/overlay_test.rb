@@ -49,6 +49,8 @@ class OverlayTest < Minitest::Test
     order.legacy_flag
     order[:legacyFlag]
     order.payment.amount.upcase
+    order.metadata&.[]("size")&.upcase
+    order[:metadata]&.[]("size").upcase
   RUBY
 
   def test_steep_reports_exactly_the_reads_the_contract_does_not_promise
@@ -69,7 +71,8 @@ class OverlayTest < Minitest::Test
         "7: Type `(::String | nil)` does not have method `upcase`",
         "8: Type `::Shop::Contract::_Order` does not have method `legacy_flag`",
         "9: Cannot find compatible overloading of method `[]` of type `::Shop::Contract::_Order`",
-        "10: Type `::Integer` does not have method `upcase`"
+        "10: Type `::Integer` does not have method `upcase`",
+        "12: Type `(::String | nil)` does not have method `upcase`"
       ], errors, out
     end
   end
