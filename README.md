@@ -74,7 +74,9 @@ contract.problems(body, "Shop::Contract::order")
 contract.check!(body, "Shop::Contract::order") # raises SchemaSplint::Conform::Broken
 ```
 
-String keys, symbol keys, and `with_indifferent_access` hashes are all read. Keys the type does not name are ignored. Call it in the client, in tests, or on recorded responses:
+String keys, symbol keys, and `with_indifferent_access` hashes are all read. Records ignore extra fields. For a map such as `Hash[String, Integer]`, Conform checks every key and value. A symbol key can stand for its string name. A path like `$.stock["sku.a"]` refers to one key inside `stock`.
+
+Call it in the client, in tests, or on recorded responses.
 
 ```
 schema-splint conform --sig sig --type Shop::Contract::order spec/fixtures/shop/*.json

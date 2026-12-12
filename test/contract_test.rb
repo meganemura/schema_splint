@@ -58,6 +58,30 @@ class ContractTest < Minitest::Test
     ].sort, conform.problems(data, "Shop::Contract::order").map(&:to_s).sort
   end
 
+  def test_metadata_checks_the_keys_as_well_as_the_values
+    metadata = { "size" => "M", gift: "yes", 42 => false, "sku.a" => 1 }
+    problems = conform.problems(order.merge("metadata" => metadata), "Shop::Contract::order")
+    assert_equal [
+      '$.metadata["42"] expected key of type String, got 42 (Integer)',
+      '$.metadata["42"] expected String, got false (FalseClass)',
+      '$.metadata["sku.a"] expected String, got 1 (Integer)'
+    ], problems.map(&:to_s)
+  end
+
+  def test_record_paths_distinguish_one_key_from_two_nested_keys
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "names.rbs"), <<~RBS)
+        type names = { "ship.to" => String, "ship" => { "to" => String } }
+        type by_id = Hash[Integer, String]
+      RBS
+      contract = SchemaSplint::Conform.new(dir)
+      problems = contract.problems({ "ship.to" => nil, "ship" => {} }, "names")
+      assert_equal ['$["ship.to"]', "$.ship.to"], problems.map(&:path)
+      assert_empty contract.problems({ 1 => "one" }, "by_id")
+      assert_equal ['$.a expected key of type Integer, got "a"'], contract.problems({ "a" => "one" }, "by_id").map(&:to_s)
+    end
+  end
+
   def test_check_raises_with_every_problem
     error = assert_raises(SchemaSplint::Conform::Broken) { conform.check!({ "id" => 1 }, "Shop::Contract::payment") }
     assert_match(/does not conform to Shop::Contract::payment/, error.message)

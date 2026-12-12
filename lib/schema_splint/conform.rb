@@ -1,6 +1,7 @@
 # rbs_inline: enabled
 # frozen_string_literal: true
 
+require "json"
 require "rbs"
 
 module SchemaSplint
@@ -135,7 +136,7 @@ module SchemaSplint
 
       fields = type.fields.transform_values { [_1, true] }.merge(type.optional_fields.transform_values { [_1, false] })
       fields.each do |key, (field, required)|
-        at = "#{path}.#{key}"
+        at = member_path(path, key.to_s)
         present, item = lookup(value, key)
         if present
           check(item, field, at, found)
@@ -143,6 +144,12 @@ module SchemaSplint
           found << Problem.new(path: at, expected: field.to_s, actual: "nothing (the key is missing)")
         end
       end
+    end
+
+    # A key like "ship.to" is one member, distinct from ship followed by to.
+    #: (String path, String name) -> String
+    def member_path(path, name)
+      name.match?(/\A[A-Za-z_][A-Za-z0-9_]*\z/) ? "#{path}.#{name}" : "#{path}[#{JSON.generate(name)}]"
     end
 
     # A body may come with string keys (JSON.parse), symbol keys
@@ -166,7 +173,16 @@ module SchemaSplint
       if value.is_a?(Array) && type.args.size == 1
         value.each_with_index { |item, index| check(item, type.args.first, "#{path}[#{index}]", found) }
       elsif value.is_a?(Hash) && type.args.size == 2
-        value.each { |key, item| check(item, type.args.last, "#{path}.#{key}", found) }
+        key_type = type.args.fetch(0)
+        value_type = type.args.fetch(1)
+        value.each do |key, item|
+          at = member_path(path, key.to_s)
+          # JSON.parse(symbolize_names: true) turns map keys into symbols too.
+          unless problems_of(key, key_type, at).empty? || (key.is_a?(Symbol) && problems_of(key.to_s, key_type, at).empty?)
+            found << Problem.new(path: at, expected: "key of type #{key_type}", actual: describe(key))
+          end
+          check(item, value_type, at, found)
+        end
       end
     end
 

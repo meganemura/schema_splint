@@ -76,6 +76,10 @@ module SchemaSplint
     # @rbs found: Array[Problem]
     def record: (untyped value, RBS::Types::Record type, String path, Array[Problem] found) -> untyped
 
+    # A key like "ship.to" is one member, distinct from ship followed by to.
+    # : (String path, String name) -> String
+    def member_path: (String path, String name) -> String
+
     # A body may come with string keys (JSON.parse), symbol keys
     # (symbolize_names), or either (with_indifferent_access).
     # @rbs hash: Hash[untyped, untyped]

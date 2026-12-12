@@ -60,6 +60,18 @@ class ObjectPropertyTest < Minitest::Test
     "#{path} expected #{problem.expected.delete("_").downcase}, got #{problem.actual}"
   end
 
+  def test_metadata_paths_round_trip_punctuation_and_non_ascii_names
+    Hegel.test(**SETTINGS) do |tc|
+      name = tc.draw(text(alphabet: "ab.\n\"\\/[0]雪", min_size: 0, max_size: 15))
+      problems = conform.problems({ name => 123 }, "Hash[String, String]")
+      assert_equal 1, problems.size
+      suffix = problems.first.path.delete_prefix("$")
+      key = suffix.start_with?(".") ? suffix.delete_prefix(".") : JSON.parse(suffix).fetch(0)
+      assert_equal name, key
+      assert_match(/\A\.[a-z][a-z0-9]*\z/, suffix) if suffix.start_with?(".")
+    end
+  end
+
   def test_a_hash_and_the_model_around_it_break_in_the_same_places
     Hegel.test(**SETTINGS) do |tc|
       data = draw_order(tc)

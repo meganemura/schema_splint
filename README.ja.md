@@ -88,7 +88,11 @@ contract.check!(body, "Shop::Contract::order") # raises SchemaSplint::Conform::B
 ```
 
 文字列キーとシンボルキーのどちらにも対応し、`with_indifferent_access` を適用したハッシュも読み取れます。
-型に定義されていないキーは無視します。
+レコードでは型に定義されていないキーを無視します。
+`Hash[String, Integer]` のようなマップでは、すべてのキーと値を検査します。
+文字列キーの代わりに同じ名前のシンボルを使えます。
+`$.stock["sku.a"]` は `stock` の中の `sku.a` という1つのキーを指します。
+
 クライアントやテストから呼び出すほか、記録済みのレスポンスも検査できます。
 
 ```

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Conform checks map keys as well as values. It quotes path members such as `["sku.a"]` to distinguish one key from nested fields.
 - The gem's RBS manifest loads the signatures it references from `rbs`, `logger`, `prism`, `stringio`.
 
 - The signatures of `SchemaSplint::CLI.run`, `.rbs`, and `.conform` take `IO | StringIO` for `out:` and `err:`, so a caller that captures the output passes Steep. `out:` was `untyped` and `err:` was `IO`.
