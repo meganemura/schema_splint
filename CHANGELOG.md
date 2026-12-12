@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- OpenAPI schemas with `type: "null"` or `enum: [null]` now generate `nil` for both records and interfaces. A required null field must still appear in the JSON.
 - Conform checks map keys as well as values. It quotes path members such as `["sku.a"]` to distinguish one key from nested fields.
 - The gem's RBS manifest loads the signatures it references from `rbs`, `logger`, `prism`, `stringio`.
 

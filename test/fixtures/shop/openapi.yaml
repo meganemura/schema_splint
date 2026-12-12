@@ -117,3 +117,15 @@ components:
         cartId: { type: string }
         giftWrap: { type: boolean }
         couponCode: { type: string }
+    UnpaidOrder:
+      type: object
+      required: [payment, paidAt, receipt]
+      properties:
+        payment: { type: "null" }
+        paidAt: { enum: [null] }
+        receipt: { type: ["null"] }
+        reference:
+          anyOf:
+            - { type: string }
+            - { type: "null" }
+        refund: { type: "null" }

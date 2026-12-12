@@ -112,7 +112,7 @@ module SchemaSplint
 
     # @rbs type: String
     def optional(type)
-      return type if type == "untyped" || type.end_with?("?")
+      return type if type == "nil" || type == "untyped" || type.end_with?("?")
 
       type.match?(/\A[\w:]+\z/) || (type.start_with?("(") && type.end_with?(")")) ? "#{type}?" : "(#{type})?"
     end
@@ -141,7 +141,11 @@ module SchemaSplint
       types = Array(node["type"])
       null = types.include?("null")
       types -= ["null"]
+      return "nil" if null && types.empty?
+
       if (values = node["enum"])
+        return "nil" if values == [nil]
+
         literals = values.compact.map { _1.is_a?(String) ? _1.inspect : _1.to_s }
         return nullable(union(literals), node, force: values.include?(nil) || null)
       end
@@ -196,10 +200,8 @@ module SchemaSplint
     # @rbs force: untyped
     def nullable(type, node, force: false)
       return type unless force || node["nullable"] == true
-      return type if type == "untyped" || type.end_with?("?")
 
-      simple = type.match?(/\A[\w:]+\z/) || type.start_with?("(") && type.end_with?(")")
-      simple ? "#{type}?" : "(#{type})?"
+      optional(type)
     end
   end
 end

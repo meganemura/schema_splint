@@ -58,6 +58,18 @@ class ContractTest < Minitest::Test
     ].sort, conform.problems(data, "Shop::Contract::order").map(&:to_s).sort
   end
 
+  def test_null_is_a_value_and_a_required_null_field_must_still_be_present
+    type = "Shop::Contract::unpaid_order"
+    unpaid = { "payment" => nil, "paidAt" => nil, "receipt" => nil }
+    assert_empty conform.problems(unpaid, type)
+    assert_empty conform.problems(unpaid.merge("reference" => "manual", "refund" => nil), type)
+    assert_equal ["$.payment expected nil, got nothing (the key is missing)"],
+                 conform.problems(unpaid.except("payment"), type).map(&:to_s)
+    invalid = { "payment" => false, "paidAt" => "", "receipt" => {}, "refund" => 0, "reference" => 1 }
+    assert_equal %w[$.paidAt $.payment $.receipt $.reference $.refund],
+                 conform.problems(invalid, type).map(&:path).sort
+  end
+
   def test_metadata_checks_the_keys_as_well_as_the_values
     metadata = { "size" => "M", gift: "yes", 42 => false, "sku.a" => 1 }
     problems = conform.problems(order.merge("metadata" => metadata), "Shop::Contract::order")
@@ -126,11 +138,13 @@ class ContractTest < Minitest::Test
       FileUtils.cp_r(ContractTest.sig_dir, File.join(dir, "sig"))
       File.write(File.join(dir, "sig", "client.rbs"), <<~RBS)
         module Shop
+          def self.unpaid: () -> Contract::unpaid_order
           def self.order: (String id) -> Contract::get_order_200
         end
       RBS
       File.write(File.join(dir, "client.rb"), <<~RUBY)
         module Shop
+          def self.unpaid = JSON.parse("{}")
           def self.order(id) = JSON.parse("{}")
         end
       RUBY
@@ -141,12 +155,14 @@ class ContractTest < Minitest::Test
         order["shippedAt"].then { _1 ? Time.iso8601(_1) : nil }
         order["deliveryDate"].upcase
         order["payment"]["amount"].upcase
+        Shop.unpaid["payment"].upcase
       RUBY
       File.write(File.join(dir, "Steepfile"), %(target :app do\n  check "client.rb", "app.rb"\n  signature "sig"\n  library "json", "time"\nend\n))
       out, = Open3.capture2e({ "LANG" => "C.UTF-8" }, "steep", "check", chdir: dir)
       out = out.force_encoding("UTF-8")
       errors = out.scan(/^app\.rb:(\d+):\d+: \[error\] (.*)$/)
-      assert_equal [["5", "Type `(::String | nil)` does not have method `upcase`"], ["6", "Type `::Integer` does not have method `upcase`"]], errors, out
+      assert_equal [["5", "Type `(::String | nil)` does not have method `upcase`"], ["6", "Type `::Integer` does not have method `upcase`"],
+                    ["7", "Type `nil` does not have method `upcase`"]], errors, out
     end
   end
 end

@@ -60,6 +60,16 @@ class ObjectPropertyTest < Minitest::Test
     "#{path} expected #{problem.expected.delete("_").downcase}, got #{problem.actual}"
   end
 
+  def test_null_only_fields_accept_no_other_leaf_in_the_record_or_the_model
+    Hegel.test(**SETTINGS) do |tc|
+      key = tc.draw(sampled_from(%w[payment paidAt receipt refund]))
+      value = tc.draw(leaf)
+      data = { "payment" => nil, "paidAt" => nil, "receipt" => nil }.merge(key => value)
+      assert_equal value.nil?, conform.problems(data, "Shop::Contract::unpaid_order").empty?
+      assert_equal value.nil?, conform.problems(WrappingApiObject.new(data), "Shop::Contract::_UnpaidOrder").empty?
+    end
+  end
+
   def test_metadata_paths_round_trip_punctuation_and_non_ascii_names
     Hegel.test(**SETTINGS) do |tc|
       name = tc.draw(text(alphabet: "ab.\n\"\\/[0]雪", min_size: 0, max_size: 15))
