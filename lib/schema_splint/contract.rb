@@ -89,8 +89,11 @@ module SchemaSplint
         "  def #{reader}: () -> #{type}"
       end
       keys = fields.map.with_index do |(key, type), index|
-        symbol = key.match?(/\A[A-Za-z_]\w*\z/) ? ":#{key}" : ":#{key.inspect}"
-        "#{index.zero? ? "  def []: " : "        | "}(#{key.inspect} | #{symbol}) -> #{type}"
+        # String#inspect escapes Ruby interpolation markers. RBS decodes
+        # that extra backslash as a NUL, changing the key on the wire.
+        literal = JSON.generate(key)
+        symbol = key.match?(/\A[A-Za-z_]\w*\z/) ? ":#{key}" : ":#{literal}"
+        "#{index.zero? ? "  def []: " : "        | "}(#{literal} | #{symbol}) -> #{type}"
       end
       ["interface #{Contract.interface_name(name)}", *readers, *keys, "end"]
     end
@@ -151,7 +154,7 @@ module SchemaSplint
         # is a structural type and cannot enforce equality to the enum value.
         literals = values.compact.map do |value|
           case value
-          when String, Integer, true, false then value.inspect
+          when String, Integer, true, false then JSON.generate(value)
           else raise Error, "#{@spec.path}: no RBS literal for enum value #{value.inspect}"
           end
         end
@@ -193,7 +196,7 @@ module SchemaSplint
     def record(properties, required)
       return "Hash[String, untyped]" if properties.empty?
 
-      fields = properties.map { |key, schema| "#{"?" unless required.include?(key)}#{key.inspect} => #{type_of(schema)}" }
+      fields = properties.map { |key, schema| "#{"?" unless required.include?(key)}#{JSON.generate(key)} => #{type_of(schema)}" }
       "{ #{fields.join(", ")} }"
     end
 

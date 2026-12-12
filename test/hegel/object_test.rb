@@ -70,6 +70,21 @@ class ObjectPropertyTest < Minitest::Test
     end
   end
 
+  def test_literal_keys_and_enum_values_survive_the_rbs_parser
+    Hegel.test(**SETTINGS) do |tc|
+      prefix = tc.draw(text(alphabet: "ab.\n\"\\/[0]雪", max_size: 12))
+      key = prefix + tc.draw(sampled_from(['#{id}', '#@label', '#$ref']))
+      schema = { "type" => "object", "required" => [key], "properties" => { key => { "enum" => [key] } } }
+      spec = SchemaSplint::Spec.new("shop.json", { "components" => { "schemas" => { "Label" => schema } } })
+      rbs = SchemaSplint::Contract.new(spec, "Shop").to_rbs
+      record, interface = RBS::Parser.parse_signature(rbs).last.first.members
+      assert_equal key, record.type.fields.fetch(key).literal
+      bracket = interface.members.find { _1.name == :[] }.overloads.first.method_type.type
+      assert_equal [key, key.to_sym], bracket.required_positionals.first.type.types.map(&:literal)
+      assert_equal key, bracket.return_type.literal
+    end
+  end
+
   def test_metadata_paths_round_trip_punctuation_and_non_ascii_names
     Hegel.test(**SETTINGS) do |tc|
       name = tc.draw(text(alphabet: "ab.\n\"\\/[0]雪", min_size: 0, max_size: 15))
