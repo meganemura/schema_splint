@@ -9,7 +9,6 @@ gem "minitest", "6.0.6"
 # on one, use it.
 gem "activesupport", "8.1.4.1"
 
-# hegeltest needs Ruby 3.4; CI runs the property tests there only.
 group :hegel do
   gem "hegeltest", "0.5.8"
 end

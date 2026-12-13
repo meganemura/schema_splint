@@ -13,7 +13,7 @@ The code that calls another service stays as it is, including a model that answe
 gem install schema_splint
 ```
 
-Or add `gem "schema_splint"` to the Gemfile's development group. It needs Ruby 3.3 or later, and the code side needs Steep.
+Or add `gem "schema_splint"` to the Gemfile's development group. It needs Ruby 3.4 or later, and the code side needs Steep.
 
 ## Write the contract
 
