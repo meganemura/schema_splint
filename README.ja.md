@@ -19,7 +19,7 @@ gem install schema_splint
 ```
 
 または、Gemfile の development グループに `gem "schema_splint"` を追加します。
-Ruby 3.3 以降が必要です。
+Ruby 3.4 以降が必要です。
 コードの検査には Steep も必要です。
 
 ## 仕様から RBS を生成する

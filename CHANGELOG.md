@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The gem needs Ruby 3.4 or later. Ruby 3.3 is no longer supported.
 - Local OpenAPI references can traverse arrays and empty object keys. A reference inside a component uses the nested schema, even if another component has the same name as the last path segment. Invalid array indexes and recursive inline references fail before replacing the contract.
 - The signatures for operations now describe the operation ID, HTTP verb, path template, parameters and source object.
 
