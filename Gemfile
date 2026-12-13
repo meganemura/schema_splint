@@ -4,7 +4,7 @@ source "https://rubygems.org"
 
 gemspec
 
-gem "minitest", "6.0.6"
+gem "minitest", "6.1.0"
 # The tests that read a with_indifferent_access hash, and the model built
 # on one, use it.
 gem "activesupport", "8.1.4.1"
